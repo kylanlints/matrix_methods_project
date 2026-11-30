@@ -1,1 +1,5 @@
-# matrix_methods_project
+# Matrix Methods Project
+
+## Required Packages
+* numpy
+* scipy
