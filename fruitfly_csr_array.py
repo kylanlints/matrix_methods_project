@@ -2,13 +2,15 @@ import numpy as np
 import scipy.sparse as sp
 from scipy.sparse import csr_array
 import pyarrow as pa
+import pyarrow.parquet as pq
 import pyarrow.compute as pc
 from pyarrow import feather, ipc
 
 annotations_file = "./body-annotations-male-cns-v1.0-minconf-0.5.feather" 
 weights_file = "./connectome-weights-male-cns-v1.0-minconf-0.5.feather" 
 
-save_file_name = "./connectome_neuron_csr_array.npz"
+csr_file_name = "./connectome_neuron_csr_array.npz"
+index_file_name = "./connectome_neuron_index_table.parquet"
 
 def arrow_to_numpy(column):
     return column.combine_chunks().to_numpy(zero_copy_only=True)
@@ -97,8 +99,16 @@ def generate_fruitfly_csr_array(*, savefile=False) -> tuple[csr_array, pa.Table]
     print(f"Indptr dtype: {adj.indptr.dtype}")
 
     if savefile:
-        sp.save_npz(save_file_name, adj)
-        print(f'Saved file as {save_file_name}')
+        sp.save_npz(csr_file_name, adj)
+        pq.write_table(index_table, index_file_name)
+        print(f'Saved csr_arrow file as {csr_file_name}')
+        print(f'Saved index table file as {index_file_name}')
 
     return adj, index_table
 
+def main():
+    if input(f'Generate fruit fly files and save as {csr_file_name} and {index_file_name}? [y/n] ') == 'y':
+        generate_fruitfly_csr_array(savefile=True)
+
+if __name__ == '__main__':
+    main() 

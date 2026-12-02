@@ -1,16 +1,28 @@
 import numpy as np
+import scipy.sparse as sp
+from scipy.sparse import csr_array
+import pyarrow.parquet as pq
+
 from pagerank import pagerank
-from fruitfly_csr_array import generate_fruitfly_csr_array
 
 alpha = 0.85
 
-def main():
-    csr_array, index_table = generate_fruitfly_csr_array(savefile=True)
+csr_file_name = "connectome_neuron_csr_array.npz"
+index_file_name = "connectome_neuron_index_table.parquet"
 
-    rows = csr_array.shape[0]
+def main():
+    print(f'Loading {csr_file_name}')
+    csr_loaded = sp.load_npz(csr_file_name)
+    assert(isinstance(csr_loaded, csr_array))
+    csr_markov = csr_loaded
+
+    print(f'Loading {index_file_name}')
+    index_table = pq.read_table(index_file_name, columns=["neuron_index", "body_id"])
+
+    rows = csr_markov.shape[0]
     v = np.full(rows, 1 / rows)
     epsilon = 1e-10
-    eigenvector = pagerank(csr_array, v, alpha, epsilon)
+    eigenvector = pagerank(csr_markov, v, alpha, epsilon)
 
     print(f'Eigenvector is {eigenvector}')
     max_ = int(eigenvector.argmax())
