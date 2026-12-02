@@ -1,4 +1,5 @@
 import numpy as np
+import scipy.sparse as sp
 from scipy.sparse import csr_array
 import pyarrow as pa
 import pyarrow.compute as pc
@@ -6,6 +7,8 @@ from pyarrow import feather, ipc
 
 annotations_file = "./body-annotations-male-cns-v1.0-minconf-0.5.feather" 
 weights_file = "./connectome-weights-male-cns-v1.0-minconf-0.5.feather" 
+
+save_file_name = "./connectome_neuron_csr_array.npz"
 
 def arrow_to_numpy(column):
     return column.combine_chunks().to_numpy(zero_copy_only=True)
@@ -17,7 +20,7 @@ def index_segment_ids(values: np.ndarray, sorted_ids: np.ndarray) -> tuple[np.nd
     matched[inside] = sorted_ids[indices[inside]] == values[inside]
     return indices.astype(np.uint32, copy=False), matched
 
-def generate_fruitfly_csr_array() -> tuple[csr_array, pa.Table]:
+def generate_fruitfly_csr_array(*, savefile=False) -> tuple[csr_array, pa.Table]:
     annotations_table = feather.read_table(annotations_file,
                                            columns=["bodyId", "status"],
                                            memory_map=True)
@@ -49,8 +52,6 @@ def generate_fruitfly_csr_array() -> tuple[csr_array, pa.Table]:
         print(f'{name}: type: {col.type}, chunks: {col.num_chunks}, null_count: {col.null_count}')
 
     print(f'Number of edges: {len(pre):,}')
-    print(f'Pre ID range: {pre.min()}, {pre.max()}')
-    print(f'Post ID range: {post.min()}, {post.max()}')
     del table
 
     row_idx, pre_match = index_segment_ids(pre, body_ids)
@@ -94,6 +95,10 @@ def generate_fruitfly_csr_array() -> tuple[csr_array, pa.Table]:
     print(f'Data dtype: {adj.dtype}')
     print(f"Index dtype: {adj.indices.dtype}")
     print(f"Indptr dtype: {adj.indptr.dtype}")
+
+    if savefile:
+        sp.save_npz(save_file_name, adj)
+        print(f'Saved file as {save_file_name}')
 
     return adj, index_table
 

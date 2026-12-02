@@ -5,7 +5,7 @@ from fruitfly_csr_array import generate_fruitfly_csr_array
 alpha = 0.85
 
 def main():
-    csr_array, index_table = generate_fruitfly_csr_array()
+    csr_array, index_table = generate_fruitfly_csr_array(savefile=True)
 
     rows = csr_array.shape[0]
     v = np.full(rows, 1 / rows)
