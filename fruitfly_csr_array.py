@@ -27,10 +27,10 @@ def generate_fruitfly_csr_array(*, savefile=False) -> tuple[csr_array, pa.Table]
                                            columns=["bodyId", "status"],
                                            memory_map=True)
     traced = annotations_table.filter(pc.equal(annotations_table["status"], pa.scalar("Traced")))
-    body_ids = np.sort(arrow_to_numpy(traced["bodyId"]).astype(np.int32, copy=False))
+    body_ids = np.sort(arrow_to_numpy(traced["bodyId"]).astype(np.int64, copy=False))
     index_table = pa.table({
         "neuron_index": pa.array(np.arange(body_ids.size, dtype=np.uint32)),
-        "body_id": pa.array(body_ids)
+        "bodyId": pa.array(body_ids)
     })
     num_neurons = len(body_ids)
 
