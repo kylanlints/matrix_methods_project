@@ -29,7 +29,7 @@ def main():
     print(f'Eigenvector is {eigenvector}')
     sorted_neuron = np.argsort(eigenvector, descending=True)
     
-    num = 1500
+    num = 100
     print(f'Top {num} ranked neurons are:')
     for i, neuron in enumerate(sorted_neuron[:num]):
         print(f'Rank {i + 1}: neuron {neuron}, id {index_table['body_id'][neuron].as_py()}, value {eigenvector[neuron]}')

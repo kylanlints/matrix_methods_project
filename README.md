@@ -1,5 +1,9 @@
 # Matrix Methods Project
 
+## Instructions
+* Run fruitfly_csr_array.py to save necessary files
+* Run fruitfly_pagerank.py to find stationary eigenvector
+
 ## Required Packages
 * numpy
 * scipy
