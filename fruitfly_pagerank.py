@@ -13,9 +13,9 @@ def main():
     eigenvector = pagerank(csr_array, v, alpha, epsilon)
 
     print(f'Eigenvector is {eigenvector}')
-    max = int(eigenvector.argmax())
-    neuron_id = index_table['body_id'][max].as_py()
-    print(f'Max value is neuron {max} with id {neuron_id} and value {eigenvector[max]}')
+    max_ = int(eigenvector.argmax())
+    neuron_id = index_table['body_id'][max_].as_py()
+    print(f'Max value is neuron {max_} with id {neuron_id} and value {eigenvector[max_]}')
 
 if __name__ == '__main__':
     main()
