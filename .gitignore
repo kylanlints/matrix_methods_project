@@ -1,0 +1,4 @@
+*.feather
+*.npz
+*.parquet
+__pycache__/
