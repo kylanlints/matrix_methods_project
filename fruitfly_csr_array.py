@@ -62,7 +62,7 @@ def generate_fruitfly_csr_array() -> tuple[csr_array, pa.Table]:
     col_idx_kept = row_idx[keep]
     row_idx_kept = col_idx[keep]
     weights_kept = weights[keep]
-    del keep
+    del keep, row_idx, col_idx, weights
 
     counts = np.bincount(row_idx_kept, minlength=num_neurons)
     indptr = np.empty(num_neurons + 1, dtype=np.int32)
