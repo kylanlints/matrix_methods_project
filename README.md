@@ -14,5 +14,6 @@
 Download at: [MaleCNS connectome](https://male-cns.janelia.org/download/)
 
 * body-annotations-male-cns-v1.0-minconf-0.5.feather
+* body-neurotransmitters-male-cns-v1.0.feather
 * connectome-weights-male-cns-v1.0-minconf-0.5.feather
 
