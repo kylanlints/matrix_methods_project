@@ -1,19 +1,30 @@
 import numpy as np
 import scipy.sparse as sp
-from scipy.sparse import csr_array
+from scipy.sparse import csr, csr_array
 import pyarrow as pa
 import pyarrow.parquet as pq
 from pyarrow import feather, ipc
 
+from fruitfly_csr_array import csr_excitatory_file_name
 from pagerank import pagerank
 
 alpha = 0.85
 
 annotations_file = "./body-annotations-male-cns-v1.0-minconf-0.5.feather"
 
-csr_file_name = "connectome_neuron_csr_array.npz"
+csr_excitatory_file_name = "connectome_neuron_csr_array_exc.npz"
+csr_inhibitory_file_name = "connectome_neuron_csr_array_inh.npz"
 
 def main():
+    selection = input('Excitatory or inhibitory? [e/i] ')
+    csr_file_name = str()
+    if selection == 'e':
+        csr_file_name = csr_excitatory_file_name
+    elif selection == 'i':
+        csr_file_name = csr_inhibitory_file_name
+    else:
+        return
+
     print(f'Loading {csr_file_name}')
     csr_loaded = sp.load_npz(csr_file_name)
     assert(isinstance(csr_loaded, csr_array))
@@ -22,7 +33,7 @@ def main():
     print('Running pagerank')
     rows = csr_markov.shape[0]
     v = np.full(rows, 1 / rows)
-    epsilon = 1e-10
+    epsilon = 1e-16
     eigenvector = pagerank(csr_markov, v, alpha, epsilon)
 
     print(f'Eigenvector is {eigenvector}')

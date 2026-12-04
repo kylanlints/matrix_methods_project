@@ -9,7 +9,8 @@ from pyarrow import feather, ipc
 annotations_file = "./body-annotations-male-cns-v1.0-minconf-0.5.feather" 
 weights_file = "./connectome-weights-male-cns-v1.0-minconf-0.5.feather" 
 
-csr_file_name = "./connectome_neuron_csr_array.npz"
+csr_excitatory_file_name = "./connectome_neuron_csr_array_exc.npz"
+csr_inhibitory_file_name = "./connectome_neuron_csr_array_inh.npz"
 index_file_name = "./connectome_neuron_index_table.parquet"
 
 def arrow_to_numpy(column):
@@ -22,7 +23,19 @@ def index_segment_ids(values: np.ndarray, sorted_ids: np.ndarray) -> tuple[np.nd
     matched[inside] = sorted_ids[indices[inside]] == values[inside]
     return indices.astype(np.uint32, copy=False), matched
 
-def generate_fruitfly_csr_array(*, savefile=False) -> tuple[csr_array, pa.Table]:
+def get_indptr(indices, num_neurons):
+    counts = np.bincount(indices, minlength=num_neurons)
+    indptr = np.empty(num_neurons + 1, dtype=np.int32)
+    indptr[0] = 0
+    np.cumsum(counts, dtype=np.int32, out=indptr[1:])
+    return indptr
+
+def normalize_adj(adj):
+    adj_col_sums = adj.sum(axis=0)
+    adj_col_sums[adj_col_sums == 0] = 1.0
+    adj.data /= adj_col_sums[adj.indices]
+
+def generate_fruitfly_csr_array(*, savefile=False) -> tuple[csr_array, csr_array, pa.Table]:
     annotations_table = feather.read_table(annotations_file,
                                            columns=["bodyId", "status"],
                                            memory_map=True)
@@ -61,17 +74,14 @@ def generate_fruitfly_csr_array(*, savefile=False) -> tuple[csr_array, pa.Table]
     del pre, post
     keep = pre_match & post_match
 
-    # transpose for markov chain
+    # transpose for standard excitatory markov chain
     col_idx_kept = row_idx[keep]
     row_idx_kept = col_idx[keep]
     weights_kept = weights[keep]
     del keep, row_idx, col_idx, weights
 
-    counts = np.bincount(row_idx_kept, minlength=num_neurons)
-    indptr = np.empty(num_neurons + 1, dtype=np.int32)
-    indptr[0] = 0
-    np.cumsum(counts, dtype=np.int32, out=indptr[1:])
-    del counts
+    row_indptr = get_indptr(row_idx_kept, num_neurons)
+    col_indptr = get_indptr(col_idx_kept, num_neurons)
 
     print('Indexed neurons, sorting now')
 
@@ -81,33 +91,45 @@ def generate_fruitfly_csr_array(*, savefile=False) -> tuple[csr_array, pa.Table]
     weights_kept = weights_kept[order].astype(np.float64, copy=False)
     del order
     
-    adj = csr_array((weights_kept, col_idx_kept, indptr),
-                    shape=(num_neurons, num_neurons),
-                    dtype=np.float64,
-                    copy=False)
+    adj_excitatory = csr_array((weights_kept, col_idx_kept, row_indptr),
+                               shape=(num_neurons, num_neurons),
+                               dtype=np.float64,
+                               copy=False)
 
-    # normalize
-    adj_col_sums = adj.sum(axis=0)
-    adj_col_sums[adj_col_sums == 0] = 1.0
-    adj.data /= adj_col_sums[adj.indices]
+    order = np.argsort(col_idx_kept, kind="stable")
+    row_idx_kept = row_idx_kept[order].astype(np.int32, copy=False)
+    col_idx_kept = col_idx_kept[order].astype(np.int32, copy=False)
+    weights_kept = weights_kept[order].astype(np.float64, copy=False)
+    del order
+
+    adj_inhibitory = csr_array((weights_kept, row_idx_kept, col_indptr),
+                               shape=(num_neurons, num_neurons),
+                               dtype=np.float64,
+                               copy=False)
+    
+    normalize_adj(adj_excitatory)
+    normalize_adj(adj_inhibitory)
 
     print(f'Connectome loaded:')
-    print(f'Shape: {adj.shape}')
-    print(f'Connections: {adj.nnz}')
-    print(f'Data dtype: {adj.dtype}')
-    print(f"Index dtype: {adj.indices.dtype}")
-    print(f"Indptr dtype: {adj.indptr.dtype}")
+    print(f'Shape: {adj_excitatory.shape}')
+    print(f'Connections: {adj_excitatory.nnz}')
+    print(f'Data dtype: {adj_excitatory.dtype}')
+    print(f"Index dtype: {adj_excitatory.indices.dtype}")
+    print(f"Indptr dtype: {adj_excitatory.indptr.dtype}")
 
     if savefile:
-        sp.save_npz(csr_file_name, adj)
+        sp.save_npz(csr_excitatory_file_name, adj_excitatory)
+        sp.save_npz(csr_inhibitory_file_name, adj_inhibitory)
         pq.write_table(index_table, index_file_name)
-        print(f'Saved csr_arrow file as {csr_file_name}')
+        print(f'Saved csr excitatory file as {csr_excitatory_file_name}')
+        print(f'Saved csr inhibitory file as {csr_inhibitory_file_name}')
         print(f'Saved index table file as {index_file_name}')
 
-    return adj, index_table
+    return adj_excitatory, adj_inhibitory, index_table
 
 def main():
-    if input(f'Generate fruit fly files and save as {csr_file_name} and {index_file_name}? [y/n] ') == 'y':
+    if input(f'Generate fruit fly files and save as {csr_excitatory_file_name}, \n' 
+             f'{csr_inhibitory_file_name}, and {index_file_name}? [y/n] ') == 'y':
         generate_fruitfly_csr_array(savefile=True)
 
 if __name__ == '__main__':
