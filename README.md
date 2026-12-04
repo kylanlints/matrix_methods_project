@@ -8,6 +8,7 @@
 * numpy
 * scipy
 * pyarrow
+* matplotlib
 
 ## Required Fruitfly Feather Files
 
