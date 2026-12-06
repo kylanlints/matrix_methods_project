@@ -22,14 +22,14 @@ test_neurons = ['DNp01(GF)_L', 'DNp01(GF)_R', 'MeVPMe2_L', 'MeVPMe2_R', 'DNp06_L
 total_dn_neurons_in_graph = 1315
 
 def main():
-    selection = input('Excitatory or inhibitory? [e/i] ')
+    selection = input('Forward or reverse? [f/r] ')
     num = int(input('Number of neurons to display: '))
     should_print = input('Print rankings for neurons with synoynms? [y/n] ') == 'y'
 
     csr_file_name = str()
-    if selection == 'e':
+    if selection == 'f':
         csr_file_name = csr_excitatory_file_name
-    elif selection == 'i':
+    elif selection == 'r':
         csr_file_name = csr_inhibitory_file_name
     else:
         return
@@ -113,7 +113,7 @@ def main():
     ax1.set_xlabel('Neurotransmitter Type', fontsize=14)
     ax1.set_ylabel('Neuron Count', fontsize=14)
     ax1.set_title(f'Frequency of Neurotransmitter Types For ' + 
-                  ('Forward Markov Chain' if selection == 'e' else 'Reverse Markov Chain'),
+                  ('Forward Markov Chain' if selection == 'f' else 'Reverse Markov Chain'),
                   fontsize=15)
 
     # test neurons
@@ -131,7 +131,7 @@ def main():
     ax.set_xlabel('Rank')
     ax.set_ylabel('Percentage of DN neurons Above Rank')
     ax.set_title('Percentage of DN neurons Above Each Rank ' +
-                 ('(Excitatory)' if selection == 'e' else "(Inhibitory)"))
+                 ('(Forward Markov Chain)' if selection == 'f' else "(Reverse Markov Chain)"))
 
     plt.show()
 
